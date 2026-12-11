@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Over/under billing calculator</title>
+<meta name="claude:search" content="A free over/under billing calculator for contractors and remodelers. Enter each open job's contract, estimated total cost, cost to date, billed and collected, and it shows percent complete, earned revenue, and whether each job is overbilled or underbilled, with a total across all jobs. Navy and amber, a WIP schedule tool in one page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1626);--ink:light-dark(#14202f,#e9eef5);--soft:light-dark(#5b6878,#a7b3c2);--navy:#1f3a5f;--amber:#e8a33d;--red:light-dark(#c0362c,#ff7a6e);--blue:light-dark(#1f3a5f,#8fb4e6);--panel:light-dark(#f3f5f8,#13213a);--line:light-dark(#dde3ea,#24344f);--field:light-dark(#fff8eb,#1b2a44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff}
+header h1{font-size:clamp(32px,5vw,50px);max-width:18ch}
+header p{color:#d6e0ec;max-width:62ch;margin:14px 0 0;font-size:17px}
+.brand{font-weight:600;color:var(--amber);margin-bottom:18px;font-size:15px}
+</style>
+<header class="band"><div class="wrap">
+  <div class="brand">Ledger &amp; Lumber Co.</div>
+  <h1>Are you billed ahead of the work, or financing the job?</h1>
+  <p>Enter your open jobs below. The calculator shows how much of each job you've actually earned and whether your billing is ahead of it or behind it.</p>
+</div></header>
+
+<style>
+.tool{background:var(--panel)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:22px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.kpi b{display:block;font:700 clamp(28px,4vw,42px)/1.05 "Space Grotesk",Inter,sans-serif;margin-top:4px}
+.kpi span{color:var(--soft);font-size:14px}
+.kpi.main{background:var(--navy);color:#fff;border-color:var(--navy)}
+.kpi.main span{color:#c9d6e6}
+.kpi.main.under{background:var(--red);border-color:var(--red)}
+.kpi small{display:block;margin-top:6px;font-size:14px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;background:var(--bg);border-radius:10px;overflow:hidden;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--soft);font-weight:600;background:var(--bg)}
+th:first-child,td:first-child{text-align:left}
+td input{width:100%;min-width:92px;font:16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);text-align:right}
+td:first-child input{text-align:left;min-width:150px}
+input:focus,button:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+.out{font-weight:600}
+.pos{color:var(--blue)}.neg{color:var(--red)}
+tfoot td{font-weight:700;border-bottom:0}
+.del{background:none;border:0;color:var(--soft);font-size:22px;width:40px;height:40px;cursor:pointer;border-radius:6px}
+.del:hover{color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--navy);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--amber);border-color:var(--amber);color:#14202f}
+.note{color:var(--soft);font-size:14px}
+</style>
+<section class="band tool"><div class="wrap">
+  <div class="top">
+    <div class="kpi main" id="kMain"><span id="kMainL">Total over / (under) billed</span><b id="kNet"></b><small id="kMsg"></small></div>
+    <div class="kpi"><span>Earned to date (all jobs)</span><b id="kEarn"></b><small class="note" id="kPct"></small></div>
+    <div class="kpi"><span>Billed but not collected</span><b id="kAR"></b><small class="note">Invoices still waiting on payment</small></div>
+  </div>
+  <div class="scroll">
+    <table id="tbl">
+      <thead><tr><th>Job</th><th>Contract incl. approved COs</th><th>Estimated total cost</th><th>Cost to date</th><th>Billed to date</th><th>Collected</th><th>% complete</th><th>Earned</th><th>Over / (under)</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot><tr><td>Total</td><td id="tC"></td><td id="tE"></td><td id="tCo"></td><td id="tB"></td><td id="tCol"></td><td id="tP"></td><td id="tEa"></td><td id="tN"></td><td></td></tr></tfoot>
+    </table>
+  </div>
+  <div class="btns">
+    <button class="btn pri" id="add" type="button">Add a job</button>
+    <button class="btn" id="clear" type="button">Clear all</button>
+    <button class="btn" id="sample" type="button">Load sample jobs</button>
+    <span class="note">Sample jobs shown. Your numbers stay in your browser and are never sent anywhere.</span>
+  </div>
+</div></section>
+
+<style>
+.how{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.how h2{font-size:clamp(26px,3vw,34px);margin-bottom:14px}
+.steps{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.steps i{font-style:normal;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700}
+.steps p{margin:0}.steps strong{display:block}
+.read p{margin:0 0 12px;max-width:62ch}
+.tag{display:inline-block;font-weight:700;padding:2px 8px;border-radius:5px;margin-right:6px}
+.tag.o{background:var(--navy);color:#fff}.tag.u{background:var(--red);color:#fff}
+@media(max-width:820px){.how{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap how">
+  <div>
+    <h2>How over/under billing works</h2>
+    <ul class="steps">
+      <li><i>1</i><p><strong>Percent complete</strong>Cost to date ÷ estimated total cost. Use every cost on the job: labor with burden, materials, subs.</p></li>
+      <li><i>2</i><p><strong>Earned revenue</strong>Percent complete × contract amount, including approved change orders.</p></li>
+      <li><i>3</i><p><strong>Over or under billed</strong>Billed to date − earned revenue.</p></li>
+    </ul>
+  </div>
+  <div class="read">
+    <p><span class="tag o">Overbilled</span>You've invoiced more than you've earned. Good for cash, but that money isn't profit yet. You still owe the client the work.</p>
+    <p><span class="tag u">Underbilled</span>You've done more work than you've invoiced. You're financing the job with your own cash. Send the next draw now instead of waiting for the next milestone.</p>
+    <p>Add up every open job. Three jobs underbilled $15,000 each is $45,000 of your money sitting in other people's projects. Checking this once a week, same day every week, catches it before it becomes a payroll problem.</p>
+  </div>
+</div></section>
+
+<style>
+.cta{background:var(--amber);color:#14202f}
+.cta .wrap{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center;justify-content:space-between}
+.cta h2{font-size:clamp(24px,3vw,32px);max-width:24ch}
+.cta p{margin:8px 0 0;max-width:58ch}
+.cta a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:8px;background:var(--navy);color:#fff;font-weight:700;text-decoration:none}
+footer{background:var(--navy);color:#c9d6e6;font-size:14px}
+</style>
+<section class="band cta"><div class="wrap">
+  <div>
+    <h2>Track this on every job, automatically</h2>
+    <p>The Remodeling Job Costing Workbook does this math for you, along with estimate vs. actual by line, change orders, draws and profit fade. Excel and Google Sheets, built by a remodeling company controller.</p>
+  </div>
+  <a href="https://www.etsy.com/listing/4620316925/remodeling-job-costing-spreadsheet">Get the workbook on Etsy</a>
+</div></section>
+<footer class="band"><div class="wrap">Ledger &amp; Lumber Co. · Free calculator for contractors and remodelers. Results are estimates for planning, not accounting or tax advice.</div></footer>
+
+<script>
+{
+const KEY='llc-ou-v1';
+const sample=[
+ {n:'Kitchen remodel',c:74900,e:56400,co:26025,b:55000,col:55000},
+ {n:'Basement finish',c:64500,e:48000,co:36000,b:32000,col:25500},
+ {n:'Main bath',c:28200,e:20500,co:6200,b:8460,col:8460}
+];
+let jobs;
+try{jobs=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(jobs)||!jobs.length)jobs=sample.map(j=>({...j}));
+const $=id=>document.getElementById(id);
+const fmt=v=>{const a=Math.round(Math.abs(v)).toLocaleString('en-US');return v<0?'($'+a+')':'$'+a};
+const num=v=>{const x=parseFloat(String(v).replace(/[$,\s]/g,''));return isFinite(x)?x:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const calc=j=>{const c=num(j.c),e=num(j.e),co=num(j.co),b=num(j.b);const p=e>0?Math.min(co/e,1):0;const ea=p*c;return{p,ea,net:b-ea}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(jobs))}catch(e){}};
+const fields=['c','e','co','b','col'];
+function render(){
+ $('rows').innerHTML=jobs.map((j,i)=>`<tr data-i="${i}"><td><input id="n${i}" data-f="n" value="${esc(j.n)}" aria-label="Job name"></td>${fields.map(f=>`<td><input id="${f}${i}" data-f="${f}" inputmode="decimal" value="${j[f]===''?'':esc(num(j[f]).toLocaleString('en-US'))}" aria-label="${f}"></td>`).join('')}<td class="out" id="p${i}"></td><td class="out" id="ea${i}"></td><td class="out" id="nt${i}"></td><td><button class="del" type="button" aria-label="Remove job" data-del="${i}">×</button></td></tr>`).join('');
+ update();
+}
+function update(){
+ let T={c:0,e:0,co:0,b:0,col:0,ea:0,net:0};
+ jobs.forEach((j,i)=>{const r=calc(j);fields.forEach(f=>T[f]+=num(j[f]));T.ea+=r.ea;T.net+=r.net;
+  $('p'+i).textContent=Math.round(r.p*100)+'%';$('ea'+i).textContent=fmt(r.ea);
+  const n=$('nt'+i);n.textContent=fmt(r.net);n.className='out '+(r.net<0?'neg':'pos')});
+ const P=T.e>0?Math.min(T.co/T.e,1):0;
+ $('tC').textContent=fmt(T.c);$('tE').textContent=fmt(T.e);$('tCo').textContent=fmt(T.co);$('tB').textContent=fmt(T.b);$('tCol').textContent=fmt(T.col);
+ $('tP').textContent=Math.round(P*100)+'%';$('tEa').textContent=fmt(T.ea);
+ const tn=$('tN');tn.textContent=fmt(T.net);tn.className=T.net<0?'neg':'pos';
+ $('kNet').textContent=fmt(T.net);
+ const under=T.net<0;$('kMain').classList.toggle('under',under);
+ $('kMainL').textContent=under?'Total underbilled':'Total overbilled';
+ $('kMsg').textContent=under?'You’re financing your clients’ jobs by this much.':'You’re billed ahead of the work. Not profit yet.';
+ $('kEarn').textContent=fmt(T.ea);$('kPct').textContent=Math.round(P*100)+'% complete on cost';
+ $('kAR').textContent=fmt(Math.max(T.b-T.col,0));
+}
+$('rows').addEventListener('input',ev=>{const t=ev.target;if(!t.dataset.f)return;const i=+t.closest('tr').dataset.i;jobs[i][t.dataset.f]=t.dataset.f==='n'?t.value:t.value.replace(/[^0-9.\-]/g,'');save();update()});
+$('rows').addEventListener('blur',ev=>{const t=ev.target;if(t.dataset.f&&t.dataset.f!=='n'&&t.value!=='')t.value=num(t.value).toLocaleString('en-US')},true);
+$('rows').addEventListener('click',ev=>{const d=ev.target.dataset.del;if(d===undefined)return;jobs.splice(+d,1);if(!jobs.length)jobs.push({n:'',c:'',e:'',co:'',b:'',col:''});save();render()});
+$('add').addEventListener('click',()=>{jobs.push({n:'New job',c:'',e:'',co:'',b:'',col:''});save();render();$('c'+(jobs.length-1)).focus()});
+$('clear').addEventListener('click',()=>{jobs=[{n:'',c:'',e:'',co:'',b:'',col:''}];save();render()});
+$('sample').addEventListener('click',()=>{jobs=sample.map(j=>({...j}));save();render()});
+render();
+}
+</script>
+</body>
+</html>
